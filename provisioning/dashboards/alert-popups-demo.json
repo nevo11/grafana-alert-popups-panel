@@ -1,0 +1,24 @@
+{
+  "uid": "alert-popups-demo",
+  "title": "Alert Popups demo",
+  "schemaVersion": 39,
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "tealcanary3114-alertpopups-panel",
+      "title": "Firing alerts",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 10 },
+      "options": {
+        "pollIntervalSeconds": 10,
+        "labelFilter": "",
+        "notifyOnLoad": true,
+        "notifyResolved": true,
+        "position": "bottom-right",
+        "toastDurationSeconds": 8,
+        "richColors": true,
+        "showList": true
+      }
+    }
+  ]
+}

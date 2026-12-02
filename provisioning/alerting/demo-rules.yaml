@@ -1,0 +1,61 @@
+# Two demo rules on the TestData data source so the panel has something to show.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: sonner-demo
+    folder: Demo
+    interval: 10s
+    rules:
+      - uid: demo-always-firing
+        title: Disk almost full
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: Demo rule that is always firing.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: testdata
+            model: { refId: A, scenarioId: csv_metric_values, stringInput: "95,96,97" }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [90] } }]
+      - uid: demo-flapping
+        title: High latency
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: Demo rule that fires for 2 minutes, then resolves for 2 minutes.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: testdata
+            model:
+              refId: A
+              scenarioId: predictable_pulse
+              pulseWave: { timeStep: 60, onCount: 2, offCount: 2, onValue: 900, offValue: 100 }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [500] } }]

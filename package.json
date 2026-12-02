@@ -1,0 +1,49 @@
+{
+  "name": "alert-popups-panel",
+  "version": "1.0.0",
+  "description": "Grafana panel that pops Sonner toasts when Grafana alerts fire or resolve",
+  "private": true,
+  "scripts": {
+    "build": "webpack --mode production",
+    "dev": "webpack --mode development --watch",
+    "typecheck": "tsc --noEmit",
+    "server": "docker compose up -d",
+    "test": "node --test --experimental-strip-types --no-warnings tests/*.test.ts",
+    "e2e": "node tests/e2e.mjs",
+    "stress": "node tests/stress.mjs",
+    "package": "node scripts/package.mjs",
+    "configure": "node scripts/configure.mjs",
+    "sign": "npx --yes @grafana/sign-plugin@latest"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "@emotion/css": "^11.13.5",
+    "@grafana/data": "^13.3.2",
+    "@grafana/runtime": "^13.3.2",
+    "@grafana/ui": "^13.3.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "archiver": "^8.0.0",
+    "copy-webpack-plugin": "^14.0.0",
+    "puppeteer-core": "^26.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2",
+    "ts-loader": "^9.6.2",
+    "typescript": "^6.0.3",
+    "webpack": "^5.113.0",
+    "webpack-cli": "^7.3.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nevo11/grafana-alert-popups-panel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nevo11/grafana-alert-popups-panel/issues"
+  },
+  "homepage": "https://github.com/nevo11/grafana-alert-popups-panel#readme",
+  "author": "Nevo S"
+}

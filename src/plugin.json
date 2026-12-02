@@ -1,0 +1,58 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "panel",
+  "name": "Alert Popups",
+  "id": "tealcanary3114-alertpopups-panel",
+  "skipDataQuery": true,
+  "info": {
+    "keywords": [
+      "alerts",
+      "alerting",
+      "alertmanager",
+      "popup",
+      "notifications",
+      "toast",
+      "sonner",
+      "panel"
+    ],
+    "description": "Pop-up notifications for Grafana alerts: shows a popup in the corner of the screen when an alert starts firing or resolves, and lists the alerts firing now.",
+    "author": {
+      "name": "Nevo S",
+      "url": "https://github.com/nevo11/grafana-alert-popups-panel"
+    },
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [
+      {
+        "name": "Source code",
+        "url": "https://github.com/nevo11/grafana-alert-popups-panel"
+      },
+      {
+        "name": "Report a bug",
+        "url": "https://github.com/nevo11/grafana-alert-popups-panel/issues"
+      },
+      {
+        "name": "License",
+        "url": "https://github.com/nevo11/grafana-alert-popups-panel/blob/main/LICENSE"
+      }
+    ],
+    "screenshots": [
+      {
+        "name": "Dashboard with an alert popup",
+        "path": "img/screenshot-dashboard.png"
+      },
+      {
+        "name": "Light theme",
+        "path": "img/screenshot-light.png"
+      }
+    ],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=12.0.0",
+    "plugins": []
+  }
+}

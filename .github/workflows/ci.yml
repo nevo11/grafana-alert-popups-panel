@@ -1,0 +1,40 @@
+# On every push and pull request: typecheck, unit tests, build, package, and Grafana's plugin validator.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run package
+
+      - name: Grafana plugin validator
+        run: |
+          ZIP=$(ls plugin-dist/*.zip)
+          docker run --rm -v "$PWD/plugin-dist:/archive" grafana/plugin-validator-cli \
+            "/archive/$(basename "$ZIP")" || true
+          # Report-only until the plugin is accepted: an unpublished plugin always gets
+          # "unsigned" and "organization" findings. Remove "|| true" after the first release.
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-zip
+          path: plugin-dist/
