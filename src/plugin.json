@@ -5,16 +5,7 @@
   "id": "tealcanary3114-alertpopups-panel",
   "skipDataQuery": true,
   "info": {
-    "keywords": [
-      "alerts",
-      "alerting",
-      "alertmanager",
-      "popup",
-      "notifications",
-      "toast",
-      "sonner",
-      "panel"
-    ],
+    "keywords": ["alerts", "alerting", "alertmanager", "popup", "notifications", "toast", "sonner", "panel"],
     "description": "Pop-up notifications for Grafana alerts: shows a popup in the corner of the screen when an alert starts firing or resolves, and lists the alerts firing now.",
     "author": {
       "name": "Nevo S",

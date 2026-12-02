@@ -1,9 +1,7 @@
 // Unit tests for src/poller.ts and the scheduling helpers, with a fake clock and fake Grafana.
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Poller, PollerRegistry } from '../src/poller.ts';
-import type { PollerEnv } from '../src/poller.ts';
-import { nextDelayMs, filterKey, MAX_BACKOFF_MS } from '../src/logic.ts';
+import { Poller, PollerRegistry, type PollerEnv } from './poller';
+import { nextDelayMs, filterKey, MAX_BACKOFF_MS } from './logic';
 
 // ---------- nextDelayMs / filterKey ----------
 
@@ -98,7 +96,13 @@ const flush = async () => {
   }
 };
 const sub = (ms = 5000) => {
-  const s = { results: 0, errors: [] as string[], intervalMs: () => ms, onResult: () => s.results++, onError: (m: string) => s.errors.push(m) };
+  const s = {
+    results: 0,
+    errors: [] as string[],
+    intervalMs: () => ms,
+    onResult: () => s.results++,
+    onError: (m: string) => s.errors.push(m),
+  };
   return s;
 };
 

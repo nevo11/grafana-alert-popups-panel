@@ -15,7 +15,8 @@ export const plugin = new PanelPlugin<AlertPopupsOptions>(AlertPopupsPanel).setP
     .addTextInput({
       path: 'labelFilter',
       name: 'Label filter',
-      description: 'Optional. Only watch alerts matching these labels, comma separated, e.g. severity="critical", team=~"db.*"',
+      description:
+        'Optional. Only watch alerts matching these labels, comma separated, e.g. severity="critical", team=~"db.*"',
       defaultValue: '',
       category: ['Alerts'],
     })

@@ -70,7 +70,7 @@ function showStarted(alerts: AmAlert[], opts: AlertPopupsOptions, toasterId: str
       ...base,
       id: firingId(a),
       description: alertSummary(a),
-      action: url ? { label: 'View', onClick: () => window.open(url, '_self') } : undefined,
+      action: url ? { label: 'View', onClick: () => window.location.assign(url) } : undefined,
     };
     const title = `Firing: ${alertName(a)}`;
     const kind = severityKind(a);
@@ -112,7 +112,9 @@ export const AlertPopupsPanel: React.FC<Props> = ({ options, width, height }) =>
 
   // Latest options, read inside the polling loop without restarting it.
   const optsRef = useRef(options);
-  optsRef.current = options;
+  useEffect(() => {
+    optsRef.current = options;
+  }, [options]);
 
   useEffect(() => {
     let prev: Map<string, AmAlert> | null = null; // what was firing at the last check; null = first check
@@ -183,29 +185,31 @@ export const AlertPopupsPanel: React.FC<Props> = ({ options, width, height }) =>
             </Alert>
           )}
           <ul className={styles.list}>
-            {sortNewestFirst(alerts).slice(0, MAX_LIST_ROWS).map((a) => {
-              const severity = severityLabel(a);
-              const summary = alertSummary(a);
-              const url = safeUrl(a.generatorURL);
-              return (
-                <li key={a.fingerprint} className={styles.item}>
-                  <Badge text={severity || 'firing'} color={BADGE_COLORS[severityKind(a)]} />
-                  <div className={styles.text}>
-                    {url ? (
-                      <a className={styles.name} href={url}>
-                        {alertName(a)}
-                      </a>
-                    ) : (
-                      <span className={styles.name}>{alertName(a)}</span>
-                    )}
-                    {summary && <span className={styles.summary}>{summary}</span>}
-                  </div>
-                  <span className={styles.since} title={a.startsAt}>
-                    {a.startsAt ? dateTimeFormatTimeAgo(a.startsAt) : ''}
-                  </span>
-                </li>
-              );
-            })}
+            {sortNewestFirst(alerts)
+              .slice(0, MAX_LIST_ROWS)
+              .map((a) => {
+                const severity = severityLabel(a);
+                const summary = alertSummary(a);
+                const url = safeUrl(a.generatorURL);
+                return (
+                  <li key={a.fingerprint} className={styles.item}>
+                    <Badge text={severity || 'firing'} color={BADGE_COLORS[severityKind(a)]} />
+                    <div className={styles.text}>
+                      {url ? (
+                        <a className={styles.name} href={url}>
+                          {alertName(a)}
+                        </a>
+                      ) : (
+                        <span className={styles.name}>{alertName(a)}</span>
+                      )}
+                      {summary && <span className={styles.summary}>{summary}</span>}
+                    </div>
+                    <span className={styles.since} title={a.startsAt}>
+                      {a.startsAt ? dateTimeFormatTimeAgo(a.startsAt) : ''}
+                    </span>
+                  </li>
+                );
+              })}
           </ul>
           {alerts.length > MAX_LIST_ROWS && (
             <div className={styles.header}>
@@ -244,5 +248,9 @@ const getStyles = (theme: GrafanaTheme2) => ({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   }),
-  since: css({ color: theme.colors.text.secondary, fontSize: theme.typography.bodySmall.fontSize, whiteSpace: 'nowrap' }),
+  since: css({
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.bodySmall.fontSize,
+    whiteSpace: 'nowrap',
+  }),
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- Built with Grafana's standard plugin tooling (create-plugin), as required for the plugin catalog.
+- The popup's **View** button now opens the alert rule with a plain same-tab navigation instead of `window.open`.
+- Unit tests run with Jest; added Playwright tests that run against several Grafana versions in CI.
+
 ## 1.0.0
 
 First release.

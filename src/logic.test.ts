@@ -1,5 +1,4 @@
 // Unit tests for src/logic.ts. Run: npm test
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   diffAlerts,
@@ -13,7 +12,7 @@ import {
   alertName,
   alertSummary,
   isFiring,
-} from '../src/logic.ts';
+} from './logic';
 
 type A = any;
 const alert = (fp: string, extra: Partial<A> = {}): A => ({
@@ -230,7 +229,10 @@ test('sortNewestFirst, invalid dates last, input not mutated', () => {
     alert('new', { startsAt: '2026-12-01T00:00:00+02:00' }),
   ];
   const copy = [...list];
-  assert.deepEqual(sortNewestFirst(list).map((a: A) => a.fingerprint), ['new', 'old', 'bad']);
+  assert.deepEqual(
+    sortNewestFirst(list).map((a: A) => a.fingerprint),
+    ['new', 'old', 'bad']
+  );
   assert.deepEqual(list, copy);
 });
 
@@ -244,7 +246,10 @@ test('alertName / alertSummary fallbacks', () => {
 
 test('listNames', () => {
   assert.equal(listNames([alert('a')]), 'alert-a');
-  assert.equal(listNames([alert('a'), alert('b'), alert('c'), alert('d'), alert('e')]), 'alert-a, alert-b, alert-c and 2 more');
+  assert.equal(
+    listNames([alert('a'), alert('b'), alert('c'), alert('d'), alert('e')]),
+    'alert-a, alert-b, alert-c and 2 more'
+  );
 });
 
 test('isFiring', () => {

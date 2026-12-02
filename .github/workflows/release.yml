@@ -1,55 +1,29 @@
-# Push a tag like v1.0.0 to build, (optionally) sign, package and attach the zip to a GitHub release.
-# The release page then has the zip URL and SHA-1 to paste into Grafana's submission form.
-#
-# Signing: add a repository secret GRAFANA_ACCESS_POLICY_TOKEN (Grafana Cloud > Access Policies,
-# scope plugins:write). Leave it unset for the first submission: Grafana reviews unsigned plugins
-# and tells you when to start signing.
+# This GitHub Action automates the process of building Grafana plugins.
+# (For more information, see https://github.com/grafana/plugin-actions/blob/main/build-plugin/README.md)
 name: Release
 
 on:
   push:
-    tags: ['v*']
+    tags:
+      - 'v*' # Run workflow on version tags, e.g. v1.0.0.
 
-permissions:
-  contents: write
+permissions: read-all
 
 jobs:
   release:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
-          cache: npm
+          persist-credentials: false
 
-      - name: Tag must match package.json version
-        run: |
-          PKG="v$(node -p "require('./package.json').version")"
-          if [ "$PKG" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version $PKG"; exit 1
-          fi
-
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-
-      - name: Sign
-        if: env.GRAFANA_ACCESS_POLICY_TOKEN != ''
-        env:
-          GRAFANA_ACCESS_POLICY_TOKEN: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
-        run: npm run sign
-
-      - run: npm run package
-
-      - name: Create GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ZIP=$(ls plugin-dist/*.zip)
-          SHA1=$(cat "$ZIP.sha1")
-          gh release create "$GITHUB_REF_NAME" "$ZIP" "$ZIP.sha1" \
-            --title "$GITHUB_REF_NAME" \
-            --notes "Plugin zip SHA-1: \`$SHA1\`. See CHANGELOG.md for changes."
+      - uses: grafana/plugin-actions/build-plugin@build-plugin/v2.0.0
+        # Uncomment to enable plugin signing
+        # (For more info on how to generate the access policy token see https://grafana.com/developers/plugin-tools/publish-a-plugin/sign-a-plugin#generate-an-access-policy-token)
+        #with:
+        # Make sure to save the token in your repository secrets
+        #policy_token: $
+        # Usage of GRAFANA_API_KEY is deprecated, prefer `policy_token` option above
+        #grafana_token: $

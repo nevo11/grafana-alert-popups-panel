@@ -20,7 +20,7 @@ groups:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: testdata
-            model: { refId: A, scenarioId: csv_metric_values, stringInput: "95,96,97" }
+            model: { refId: A, scenarioId: csv_metric_values, stringInput: '95,96,97' }
           - refId: B
             datasourceUid: __expr__
             model: { refId: B, type: reduce, expression: A, reducer: last }

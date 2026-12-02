@@ -1,6 +1,6 @@
 // End-to-end QA against a running Grafana (docker compose up -d), driving real Chrome.
-//   node tests/e2e.mjs                 full suite against http://localhost:3001
-//   SMOKE=1 GRAFANA_URL=... node tests/e2e.mjs   quick check against another Grafana (version / sub path)
+//   node qa/e2e.mjs                 full suite against http://localhost:3001
+//   SMOKE=1 GRAFANA_URL=... node qa/e2e.mjs   quick check against another Grafana (version / sub path)
 // It creates its own alert rules (label qa="1") in a "QA" folder and removes them at the end.
 import puppeteer from 'puppeteer-core';
 
@@ -58,11 +58,20 @@ function rule(uid, { on = true, severity = 'critical', summary } = {}) {
         datasourceUid: 'testdata',
         model: { refId: 'A', scenarioId: 'csv_metric_values', stringInput: on ? '100,100' : '0,0' },
       },
-      { refId: 'B', datasourceUid: '__expr__', model: { refId: 'B', type: 'reduce', expression: 'A', reducer: 'last' } },
+      {
+        refId: 'B',
+        datasourceUid: '__expr__',
+        model: { refId: 'B', type: 'reduce', expression: 'A', reducer: 'last' },
+      },
       {
         refId: 'C',
         datasourceUid: '__expr__',
-        model: { refId: 'C', type: 'threshold', expression: 'B', conditions: [{ evaluator: { type: 'gt', params: [50] } }] },
+        model: {
+          refId: 'C',
+          type: 'threshold',
+          expression: 'B',
+          conditions: [{ evaluator: { type: 'gt', params: [50] } }],
+        },
       },
     ],
   };
@@ -108,7 +117,9 @@ async function waitFor(fn, desc, timeout = 90000, every = 1000) {
     }
     await sleep(every);
   }
-  throw new Error(`Timed out waiting for: ${desc} (last: ${last instanceof Error ? last.message : JSON.stringify(last)})`);
+  throw new Error(
+    `Timed out waiting for: ${desc} (last: ${last instanceof Error ? last.message : JSON.stringify(last)})`
+  );
 }
 
 /** Waits until Grafana's Alertmanager has exactly these QA alerts active. */
@@ -160,8 +171,13 @@ async function open(path, { headers, intercept } = {}) {
   page.errors = [];
   page.am = { total: 0, inFlight: 0, maxInFlight: 0 };
   page.mode = { fail: false, delayMs: 0 };
-  page.on('pageerror', (e) => page.errors.push(`${e?.message || e} ${(e?.stack || '').split(/\r?\n/).slice(0, 4).join(' | ')}`));
-  page.on('console', (m) => m.type() === 'error' && process.env.DEBUG && console.log('   [console.error]', m.text().slice(0, 400)));
+  page.on('pageerror', (e) =>
+    page.errors.push(`${e?.message || e} ${(e?.stack || '').split(/\r?\n/).slice(0, 4).join(' | ')}`)
+  );
+  page.on(
+    'console',
+    (m) => m.type() === 'error' && process.env.DEBUG && console.log('   [console.error]', m.text().slice(0, 400))
+  );
   const isAm = (req) => req.url().includes(AM_PATH) && req.url().includes('silenced=true');
   page.on('request', (req) => {
     if (isAm(req)) {
@@ -196,7 +212,10 @@ async function open(path, { headers, intercept } = {}) {
       document.querySelectorAll('[data-sonner-toast]').forEach((li) => {
         if (!seen.has(li)) {
           seen.add(li);
-          window.__toastLog.push({ title: li.querySelector('[data-title]')?.textContent, type: li.getAttribute('data-type') });
+          window.__toastLog.push({
+            title: li.querySelector('[data-title]')?.textContent,
+            type: li.getAttribute('data-type'),
+          });
         }
       });
     }).observe(document, { childList: true, subtree: true });
@@ -227,13 +246,24 @@ const onScreen = (page) =>
   );
 const everShown = (page) => page.evaluate(() => window.__toastLog);
 const countShown = async (page, title) => (await everShown(page)).filter((t) => t.title === title).length;
-const panelText = (page) => page.evaluate(() => document.querySelector('[data-viz-panel-key], .react-grid-layout, main')?.innerText ?? '');
+const panelText = (page) =>
+  page.evaluate(() => document.querySelector('[data-viz-panel-key], .react-grid-layout, main')?.innerText ?? '');
 
 async function waitToast(page, title, desc) {
-  return waitFor(async () => (await onScreen(page)).find((t) => t.title === title), desc || `toast "${title}"`, 60000, 500);
+  return waitFor(
+    async () => (await onScreen(page)).find((t) => t.title === title),
+    desc || `toast "${title}"`,
+    60000,
+    500
+  );
 }
 async function waitText(page, text, desc) {
-  return waitFor(async () => (await page.evaluate(() => document.body.innerText)).includes(text), desc || `text "${text}"`, 60000, 500);
+  return waitFor(
+    async () => (await page.evaluate(() => document.body.innerText)).includes(text),
+    desc || `text "${text}"`,
+    60000,
+    500
+  );
 }
 
 // ---------------------------------------------------------------- test runner
@@ -266,7 +296,10 @@ async function scenario(name, fn) {
     log(`  ✘ FAIL: ${e.message}`);
   } finally {
     while (pages.length) {
-      await pages.pop().close().catch(() => {});
+      await pages
+        .pop()
+        .close()
+        .catch(() => {});
     }
   }
 }
@@ -281,7 +314,9 @@ async function smoke() {
     check(t.portalParent === 'BODY', `toaster not in body: ${t.portalParent}`);
     const body = await p.evaluate(() => document.body.innerText);
     check(!body.includes('Could not load alerts'), 'panel shows a load error');
-    const href = await p.evaluate(() => [...document.querySelectorAll('a')].find((a) => a.textContent === 'Disk almost full')?.href);
+    const href = await p.evaluate(
+      () => [...document.querySelectorAll('a')].find((a) => a.textContent === 'Disk almost full')?.href
+    );
     check(href && href.startsWith(BASE + '/alerting/'), `bad rule link ${href}`);
   });
 }
@@ -293,46 +328,62 @@ async function full() {
   await setRules({});
   await waitAmActive([], 'no QA alerts at start');
 
-  await scenario('1. Toast on load: right corner, inside <body>, correct color, View button, list, stays (duration 0)', async () => {
-    await setRules({ 'qa-a': { severity: 'critical' } });
-    await waitAmActive(['qa-a']);
-    await dashboard('qa-1', [{ notifyOnLoad: true }]);
-    const p = await open('/d/qa-1');
-    const t = await waitToast(p, 'Firing: qa-a');
-    check(t.type === 'error', `expected red/error toast, got ${t.type}`);
-    check(t.description === 'QA rule qa-a', `description "${t.description}"`);
-    check(t.button === 'View', `View button missing (${t.button})`);
-    check(t.portalParent === 'BODY', `toaster should be portaled to <body>, parent=${t.portalParent}`);
-    check(t.rect.right > 1300 && t.rect.bottom > 700, `toast not in bottom-right corner: ${JSON.stringify(t.rect)}`);
-    check(t.theme === 'dark', `theme ${t.theme}`);
-    await waitText(p, '1 firing');
-    const href = await p.evaluate(() => [...document.querySelectorAll('a')].find((a) => a.textContent === 'qa-a')?.href);
-    check(href === `${BASE}/alerting/grafana/qa-a/view`, `list link ${href}`);
-    await sleep(10000);
-    check((await onScreen(p)).some((x) => x.title === 'Firing: qa-a'), 'duration 0: toast should stay on screen');
-    check((await countShown(p, 'Firing: qa-a')) === 1, 'same alert toasted more than once across polls');
-  });
+  await scenario(
+    '1. Toast on load: right corner, inside <body>, correct color, View button, list, stays (duration 0)',
+    async () => {
+      await setRules({ 'qa-a': { severity: 'critical' } });
+      await waitAmActive(['qa-a']);
+      await dashboard('qa-1', [{ notifyOnLoad: true }]);
+      const p = await open('/d/qa-1');
+      const t = await waitToast(p, 'Firing: qa-a');
+      check(t.type === 'error', `expected red/error toast, got ${t.type}`);
+      check(t.description === 'QA rule qa-a', `description "${t.description}"`);
+      check(t.button === 'View', `View button missing (${t.button})`);
+      check(t.portalParent === 'BODY', `toaster should be portaled to <body>, parent=${t.portalParent}`);
+      check(t.rect.right > 1300 && t.rect.bottom > 700, `toast not in bottom-right corner: ${JSON.stringify(t.rect)}`);
+      check(t.theme === 'dark', `theme ${t.theme}`);
+      await waitText(p, '1 firing');
+      const href = await p.evaluate(
+        () => [...document.querySelectorAll('a')].find((a) => a.textContent === 'qa-a')?.href
+      );
+      check(href === `${BASE}/alerting/grafana/qa-a/view`, `list link ${href}`);
+      await sleep(10000);
+      check(
+        (await onScreen(p)).some((x) => x.title === 'Firing: qa-a'),
+        'duration 0: toast should stay on screen'
+      );
+      check((await countShown(p, 'Firing: qa-a')) === 1, 'same alert toasted more than once across polls');
+    }
+  );
 
-  await scenario('2. Already-firing alert is NOT toasted when "toast on load" is off; new alert fires then resolves', async () => {
-    await dashboard('qa-2', [{}]);
-    const p = await open('/d/qa-2');
-    await waitText(p, '1 firing');
-    await sleep(7000);
-    check((await everShown(p)).length === 0, `unexpected toasts on load: ${JSON.stringify(await everShown(p))}`);
+  await scenario(
+    '2. Already-firing alert is NOT toasted when "toast on load" is off; new alert fires then resolves',
+    async () => {
+      await dashboard('qa-2', [{}]);
+      const p = await open('/d/qa-2');
+      await waitText(p, '1 firing');
+      await sleep(7000);
+      check((await everShown(p)).length === 0, `unexpected toasts on load: ${JSON.stringify(await everShown(p))}`);
 
-    await setRules({ 'qa-a': { severity: 'critical' }, 'qa-b': { severity: 'warning' } });
-    const t = await waitToast(p, 'Firing: qa-b');
-    check(t.type === 'warning', `expected warning toast, got ${t.type}`);
-    await waitText(p, '2 firing');
+      await setRules({ 'qa-a': { severity: 'critical' }, 'qa-b': { severity: 'warning' } });
+      const t = await waitToast(p, 'Firing: qa-b');
+      check(t.type === 'warning', `expected warning toast, got ${t.type}`);
+      await waitText(p, '2 firing');
 
-    await setRules({ 'qa-a': { severity: 'critical' }, 'qa-b': { severity: 'warning', on: false } });
-    const r = await waitToast(p, 'Resolved: qa-b');
-    check(r.type === 'success', `resolved toast type ${r.type}`);
-    await waitFor(async () => !(await onScreen(p)).some((x) => x.title === 'Firing: qa-b'), 'firing toast dismissed after resolve', 10000, 300);
-    await waitText(p, '1 firing');
-    check((await countShown(p, 'Firing: qa-b')) === 1, 'qa-b firing toast shown more than once');
-    check((await countShown(p, 'Firing: qa-a')) === 0, 'qa-a should never be toasted (already firing on load)');
-  });
+      await setRules({ 'qa-a': { severity: 'critical' }, 'qa-b': { severity: 'warning', on: false } });
+      const r = await waitToast(p, 'Resolved: qa-b');
+      check(r.type === 'success', `resolved toast type ${r.type}`);
+      await waitFor(
+        async () => !(await onScreen(p)).some((x) => x.title === 'Firing: qa-b'),
+        'firing toast dismissed after resolve',
+        10000,
+        300
+      );
+      await waitText(p, '1 firing');
+      check((await countShown(p, 'Firing: qa-b')) === 1, 'qa-b firing toast shown more than once');
+      check((await countShown(p, 'Firing: qa-a')) === 0, 'qa-a should never be toasted (already firing on load)');
+    }
+  );
 
   await scenario('3. Flapping: fires again after resolving -> new toast, old "Resolved" toast removed', async () => {
     await dashboard('qa-3', [{}]);
@@ -344,34 +395,52 @@ async function full() {
     await waitToast(p, 'Resolved: qa-b');
     await setRules({ 'qa-a': {}, 'qa-b': { severity: 'warning' } });
     await waitFor(async () => (await countShown(p, 'Firing: qa-b')) === 2, 'second firing toast', 60000, 500);
-    await waitFor(async () => !(await onScreen(p)).some((x) => x.title === 'Resolved: qa-b'), 'stale Resolved toast removed', 10000, 300);
+    await waitFor(
+      async () => !(await onScreen(p)).some((x) => x.title === 'Resolved: qa-b'),
+      'stale Resolved toast removed',
+      10000,
+      300
+    );
     await setRules({ 'qa-a': {} });
     await waitAmActive(['qa-a']);
   });
 
-  await scenario('4. Silencing a firing alert: firing toast removed, NO false "Resolved"; unsilence -> fires again', async () => {
-    await dashboard('qa-4', [{ notifyOnLoad: true }]);
-    const p = await open('/d/qa-4');
-    await waitToast(p, 'Firing: qa-a');
-    const now = Date.now();
-    const { data } = await api('POST', '/api/alertmanager/grafana/api/v2/silences', {
-      matchers: [{ name: 'alertname', value: 'qa-a', isRegex: false, isEqual: true }],
-      startsAt: new Date(now).toISOString(),
-      endsAt: new Date(now + 3600e3).toISOString(),
-      createdBy: 'qa',
-      comment: 'qa silence',
-    });
-    const silenceId = data.silenceID;
-    try {
-      await waitText(p, '0 firing', 'list empty after silence');
-      await waitFor(async () => !(await onScreen(p)).some((x) => x.title === 'Firing: qa-a'), 'firing toast removed on silence', 15000, 300);
-      await sleep(6000);
-      check((await countShown(p, 'Resolved: qa-a')) === 0, 'silence was wrongly announced as "Resolved"');
-    } finally {
-      await api('DELETE', `/api/alertmanager/grafana/api/v2/silence/${silenceId}`);
+  await scenario(
+    '4. Silencing a firing alert: firing toast removed, NO false "Resolved"; unsilence -> fires again',
+    async () => {
+      await dashboard('qa-4', [{ notifyOnLoad: true }]);
+      const p = await open('/d/qa-4');
+      await waitToast(p, 'Firing: qa-a');
+      const now = Date.now();
+      const { data } = await api('POST', '/api/alertmanager/grafana/api/v2/silences', {
+        matchers: [{ name: 'alertname', value: 'qa-a', isRegex: false, isEqual: true }],
+        startsAt: new Date(now).toISOString(),
+        endsAt: new Date(now + 3600e3).toISOString(),
+        createdBy: 'qa',
+        comment: 'qa silence',
+      });
+      const silenceId = data.silenceID;
+      try {
+        await waitText(p, '0 firing', 'list empty after silence');
+        await waitFor(
+          async () => !(await onScreen(p)).some((x) => x.title === 'Firing: qa-a'),
+          'firing toast removed on silence',
+          15000,
+          300
+        );
+        await sleep(6000);
+        check((await countShown(p, 'Resolved: qa-a')) === 0, 'silence was wrongly announced as "Resolved"');
+      } finally {
+        await api('DELETE', `/api/alertmanager/grafana/api/v2/silence/${silenceId}`);
+      }
+      await waitFor(
+        async () => (await countShown(p, 'Firing: qa-a')) === 2,
+        'fires again after silence removed',
+        60000,
+        500
+      );
     }
-    await waitFor(async () => (await countShown(p, 'Firing: qa-a')) === 2, 'fires again after silence removed', 60000, 500);
-  });
+  );
 
   await scenario('5. Label filter: only matching alerts toast and list', async () => {
     await dashboard('qa-5', [{ labelFilter: 'qa="1", severity="critical"' }]);
@@ -406,7 +475,12 @@ async function full() {
   await scenario('8. Two panels + panel edit mode: each alert toasts once, not twice', async () => {
     await dashboard('qa-8', [{}, {}]);
     const p = await open('/d/qa-8');
-    await waitFor(async () => (await p.evaluate(() => document.body.innerText)).split('1 firing').length === 3, 'both panels loaded', 60000, 500);
+    await waitFor(
+      async () => (await p.evaluate(() => document.body.innerText)).split('1 firing').length === 3,
+      'both panels loaded',
+      60000,
+      500
+    );
     await setRules({ 'qa-a': {}, 'qa-d': {} });
     await waitToast(p, 'Firing: qa-d');
     await sleep(6000);
@@ -450,7 +524,12 @@ async function full() {
     await dashboard('qa-11', [{ notifyOnLoad: true, toastDurationSeconds: 2 }]);
     const p = await open('/d/qa-11');
     await waitToast(p, 'Firing: qa-a');
-    await waitFor(async () => !(await onScreen(p)).some((x) => x.title === 'Firing: qa-a'), 'toast auto-closes', 8000, 300);
+    await waitFor(
+      async () => !(await onScreen(p)).some((x) => x.title === 'Firing: qa-a'),
+      'toast auto-closes',
+      8000,
+      300
+    );
   });
 
   await scenario('12. HTML in alert text is shown as text, never executed', async () => {
@@ -467,22 +546,33 @@ async function full() {
     await waitAmActive(['qa-a']);
   });
 
-  await scenario('13. Grafana unreachable: error in panel, recovers, alert resolved during outage is reported', async () => {
-    await dashboard('qa-13', [{}]);
-    const p = await open('/d/qa-13', { intercept: true });
-    await waitText(p, '1 firing');
-    p.mode.fail = true;
-    await waitText(p, 'QA simulated outage');
-    await setRules({ 'qa-a': { on: false } }); // qa-a resolves while the panel can't see it
-    await waitAmActive([]);
-    check((await everShown(p)).length === 0, 'no toasts expected during outage');
-    p.mode.fail = false;
-    // the panel waits longer between checks while Grafana fails (up to 60s), so allow for that
-    await waitFor(async () => (await onScreen(p)).find((t) => t.title === 'Resolved: qa-a'), 'Resolved: qa-a after recovery', 120000, 500);
-    await waitText(p, '0 firing');
-    check(!(await p.evaluate(() => document.body.innerText)).includes('QA simulated outage'), 'error should clear after recovery');
-    check((await countShown(p, 'Firing: qa-a')) === 0, 'recovery must not re-announce alerts');
-  });
+  await scenario(
+    '13. Grafana unreachable: error in panel, recovers, alert resolved during outage is reported',
+    async () => {
+      await dashboard('qa-13', [{}]);
+      const p = await open('/d/qa-13', { intercept: true });
+      await waitText(p, '1 firing');
+      p.mode.fail = true;
+      await waitText(p, 'QA simulated outage');
+      await setRules({ 'qa-a': { on: false } }); // qa-a resolves while the panel can't see it
+      await waitAmActive([]);
+      check((await everShown(p)).length === 0, 'no toasts expected during outage');
+      p.mode.fail = false;
+      // the panel waits longer between checks while Grafana fails (up to 60s), so allow for that
+      await waitFor(
+        async () => (await onScreen(p)).find((t) => t.title === 'Resolved: qa-a'),
+        'Resolved: qa-a after recovery',
+        120000,
+        500
+      );
+      await waitText(p, '0 firing');
+      check(
+        !(await p.evaluate(() => document.body.innerText)).includes('QA simulated outage'),
+        'error should clear after recovery'
+      );
+      check((await countShown(p, 'Firing: qa-a')) === 0, 'recovery must not re-announce alerts');
+    }
+  );
 
   await scenario('14. Slow Grafana (9s answers, 5s interval): never two checks at once', async () => {
     await setRules({ 'qa-a': {} });
@@ -503,7 +593,12 @@ async function full() {
       window.history.pushState({}, '', window.location.pathname.replace(/\/d\/.*/, '/dashboards'));
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    await waitFor(async () => !(await p.evaluate(() => document.body.innerText)).includes('1 firing'), 'navigated away', 15000, 500);
+    await waitFor(
+      async () => !(await p.evaluate(() => document.body.innerText)).includes('1 firing'),
+      'navigated away',
+      15000,
+      500
+    );
     await sleep(2000);
     const before = p.am.total;
     await sleep(12000);
@@ -513,7 +608,12 @@ async function full() {
   await scenario('16. Viewer can use the panel; a user without alert access sees a clear error', async () => {
     const pass = 'QaPassw0rd!';
     const mk = async (login) => {
-      const r = await api('POST', '/api/admin/users', { name: login, login, password: pass, email: `${login}@qa.local` }, { allowFail: true });
+      const r = await api(
+        'POST',
+        '/api/admin/users',
+        { name: login, login, password: pass, email: `${login}@qa.local` },
+        { allowFail: true }
+      );
       if (r.data?.id) {
         return r.data.id;
       }
@@ -539,36 +639,47 @@ async function full() {
     const n = await open('/d/qa-16', { headers: auth('qa-norole') });
     await waitText(n, 'Could not load alerts', 'no-role user gets an in-panel error');
   });
-  await scenario('17. Hidden browser tab: no checks while hidden; checks at once when shown and reports what changed', async () => {
-    await dashboard('qa-17', [{}]);
-    const p = await open('/d/qa-17');
-    await waitText(p, '1 firing');
-    await p.evaluate(() => {
-      window.__hidden = true;
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hidden });
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (window.__hidden ? 'hidden' : 'visible') });
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    await sleep(6000); // let a check that was already running finish
-    const before = p.am.total;
-    await setRules({ 'qa-a': {}, 'qa-h': { severity: 'warning' } }); // starts firing while the tab is hidden
-    await waitAmActive(['qa-a', 'qa-h']);
-    await sleep(15000);
-    check(p.am.total === before, `checked ${p.am.total - before} times while hidden`);
-    check((await countShown(p, 'Firing: qa-h')) === 0, 'toast while hidden');
-    const shownAt = Date.now();
-    await p.evaluate(() => {
-      window.__hidden = false;
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    await waitToast(p, 'Firing: qa-h', 'alert that started while hidden is reported when shown');
-    check(Date.now() - shownAt < 4000, `took ${Date.now() - shownAt} ms after showing the tab`);
-  });
+  await scenario(
+    '17. Hidden browser tab: no checks while hidden; checks at once when shown and reports what changed',
+    async () => {
+      await dashboard('qa-17', [{}]);
+      const p = await open('/d/qa-17');
+      await waitText(p, '1 firing');
+      await p.evaluate(() => {
+        window.__hidden = true;
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hidden });
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          get: () => (window.__hidden ? 'hidden' : 'visible'),
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await sleep(6000); // let a check that was already running finish
+      const before = p.am.total;
+      await setRules({ 'qa-a': {}, 'qa-h': { severity: 'warning' } }); // starts firing while the tab is hidden
+      await waitAmActive(['qa-a', 'qa-h']);
+      await sleep(15000);
+      check(p.am.total === before, `checked ${p.am.total - before} times while hidden`);
+      check((await countShown(p, 'Firing: qa-h')) === 0, 'toast while hidden');
+      const shownAt = Date.now();
+      await p.evaluate(() => {
+        window.__hidden = false;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await waitToast(p, 'Firing: qa-h', 'alert that started while hidden is reported when shown');
+      check(Date.now() - shownAt < 4000, `took ${Date.now() - shownAt} ms after showing the tab`);
+    }
+  );
 
   await scenario('18. Two panels with the same filter share one request', async () => {
     await dashboard('qa-18', [{}, { labelFilter: ' qa="1" ' }]);
     const p = await open('/d/qa-18');
-    await waitFor(async () => (await p.evaluate(() => document.body.innerText)).split('1 firing').length === 3, 'both panels loaded', 60000, 500);
+    await waitFor(
+      async () => (await p.evaluate(() => document.body.innerText)).split('1 firing').length === 3,
+      'both panels loaded',
+      60000,
+      500
+    );
     const before = p.am.total;
     await sleep(21000);
     const n = p.am.total - before;
@@ -586,7 +697,12 @@ async function full() {
     const n = p.am.total - before;
     check(n <= 3, `expected <= 3 requests in 45s while failing (no backoff would be ~9), got ${n}`);
     p.mode.fail = false;
-    await waitFor(async () => !(await p.evaluate(() => document.body.innerText)).includes('QA simulated outage'), 'recovers', 90000, 1000);
+    await waitFor(
+      async () => !(await p.evaluate(() => document.body.innerText)).includes('QA simulated outage'),
+      'recovers',
+      90000,
+      1000
+    );
   });
 }
 

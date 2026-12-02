@@ -50,16 +50,16 @@ Load still grows with the number of open tabs, so for large alert counts use a l
 
 ## Panel options
 
-| Option | Default | Description |
-| --- | --- | --- |
-| Check every (seconds) | 15 | How often to check for alerts (minimum 5) |
-| Label filter | (empty) | Alertmanager matchers, comma separated, e.g. `severity="critical", team=~"db.*"` |
-| Pop up alerts already firing on load | off | Also show popups for the alerts that were already firing when the dashboard was opened |
-| Pop up when an alert resolves | on | Show a green popup when an alert stops firing |
-| Position | bottom-right | Where popups appear on the screen |
-| Popup duration (seconds) | 8 | `0` keeps popups on screen until they are closed |
-| Colored popups | on | Red for critical, orange for warning, blue for info, green for resolved |
-| Show firing alerts list in panel | on | Show the list of firing alerts inside the panel |
+| Option                               | Default      | Description                                                                            |
+| ------------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
+| Check every (seconds)                | 15           | How often to check for alerts (minimum 5)                                              |
+| Label filter                         | (empty)      | Alertmanager matchers, comma separated, e.g. `severity="critical", team=~"db.*"`       |
+| Pop up alerts already firing on load | off          | Also show popups for the alerts that were already firing when the dashboard was opened |
+| Pop up when an alert resolves        | on           | Show a green popup when an alert stops firing                                          |
+| Position                             | bottom-right | Where popups appear on the screen                                                      |
+| Popup duration (seconds)             | 8            | `0` keeps popups on screen until they are closed                                       |
+| Colored popups                       | on           | Red for critical, orange for warning, blue for info, green for resolved                |
+| Show firing alerts list in panel     | on           | Show the list of firing alerts inside the panel                                        |
 
 ## License
 

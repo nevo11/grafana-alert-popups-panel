@@ -57,7 +57,9 @@ export function alertSummary(a: AmAlert): string | undefined {
 export type SeverityKind = 'error' | 'warning' | 'info';
 
 export function severityLabel(a: AmAlert): string {
-  return String(a.labels?.severity ?? '').trim().toLowerCase();
+  return String(a.labels?.severity ?? '')
+    .trim()
+    .toLowerCase();
 }
 
 export function severityKind(a: AmAlert): SeverityKind {

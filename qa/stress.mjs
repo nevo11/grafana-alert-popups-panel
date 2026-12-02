@@ -1,5 +1,5 @@
 // Stress test: 1000 alerts switching on and off, against the running Grafana.
-//   node tests/stress.mjs            (COUNT=1000 by default)
+//   node qa/stress.mjs            (COUNT=1000 by default)
 // One TestData rule produces COUNT series (label instance=0..COUNT-1), so one rule = COUNT alert instances.
 // Phase 1: all on / all off, several times.   Phase 2: random flapping (each series crosses the threshold at random).
 // Measures: toasts shown, max toasts on screen, main-thread freezes, check duration, JS heap, response size, JS errors.
@@ -66,13 +66,28 @@ async function setMode(mode) {
             refId: 'A',
             relativeTimeRange: { from: 300, to: 0 },
             datasourceUid: 'testdata',
-            model: { refId: 'A', scenarioId: 'random_walk', seriesCount: COUNT, labels: 'instance=$seriesIndex', ...walk },
+            model: {
+              refId: 'A',
+              scenarioId: 'random_walk',
+              seriesCount: COUNT,
+              labels: 'instance=$seriesIndex',
+              ...walk,
+            },
           },
-          { refId: 'B', datasourceUid: '__expr__', model: { refId: 'B', type: 'reduce', expression: 'A', reducer: 'last' } },
+          {
+            refId: 'B',
+            datasourceUid: '__expr__',
+            model: { refId: 'B', type: 'reduce', expression: 'A', reducer: 'last' },
+          },
           {
             refId: 'C',
             datasourceUid: '__expr__',
-            model: { refId: 'C', type: 'threshold', expression: 'B', conditions: [{ evaluator: { type: 'gt', params: [50] } }] },
+            model: {
+              refId: 'C',
+              type: 'threshold',
+              expression: 'B',
+              conditions: [{ evaluator: { type: 'gt', params: [50] } }],
+            },
           },
         ],
       },
@@ -168,7 +183,9 @@ async function waitCount(pred, desc, timeout = 180000) {
       });
       window.__stats.maxOnScreen = Math.max(window.__stats.maxOnScreen, visible);
     }).observe(document, { childList: true, subtree: true });
-    new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__stats.longTasks.push(Math.round(e.duration)))).observe({
+    new PerformanceObserver((l) =>
+      l.getEntries().forEach((e) => window.__stats.longTasks.push(Math.round(e.duration)))
+    ).observe({
       type: 'longtask',
       buffered: true,
     });
@@ -194,7 +211,7 @@ async function waitCount(pred, desc, timeout = 180000) {
     if (ui.rows > 200) {
       throw new Error(`list drew ${ui.rows} rows (max 200)`);
     }
-    if ((COUNT > 2000) !== ui.warning) {
+    if (COUNT > 2000 !== ui.warning) {
       throw new Error(`warning shown=${ui.warning} with ${COUNT} alerts`);
     }
     await setMode('off');
@@ -218,10 +235,11 @@ async function waitCount(pred, desc, timeout = 180000) {
 
   // Responsiveness right now: how long does a trivial task wait for the main thread?
   const respond = await page.evaluate(
-    () => new Promise((res) => {
-      const t = performance.now();
-      setTimeout(() => res(Math.round(performance.now() - t)), 0);
-    })
+    () =>
+      new Promise((res) => {
+        const t = performance.now();
+        setTimeout(() => res(Math.round(performance.now() - t)), 0);
+      })
   );
   const s = await page.evaluate(() => window.__stats);
   await page.evaluate(() => window.gc && window.gc());
@@ -241,7 +259,9 @@ async function waitCount(pred, desc, timeout = 180000) {
   console.log(`toast titles (N = number)   : ${JSON.stringify(s.titles)}`);
   console.log(`max toasts on screen at once: ${s.maxOnScreen}`);
   console.log(`toast elements left in DOM  : ${sonnerState}`);
-  console.log(`checks                      : ${checks.length}, slowest ${Math.max(...checks.map((c) => c.ms))} ms, biggest response ${(Math.max(...big.map((c) => c.bytes)) / 1024).toFixed(0)} KB`);
+  console.log(
+    `checks                      : ${checks.length}, slowest ${Math.max(...checks.map((c) => c.ms))} ms, biggest response ${(Math.max(...big.map((c) => c.bytes)) / 1024).toFixed(0)} KB`
+  );
   console.log(`main-thread freezes >50ms   : ${lt.length}, worst ${sorted.slice(0, 5).join(', ')} ms`);
   console.log(`main thread wait at end     : ${respond} ms`);
   console.log(`JS heap                     : ${(heap0 / 1e6).toFixed(0)} MB -> ${(heap1 / 1e6).toFixed(0)} MB`);

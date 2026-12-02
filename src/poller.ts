@@ -4,7 +4,7 @@
 // - Waits longer when Grafana is slow or failing (see nextDelayMs).
 // No Grafana imports: the fetch function and environment are injected, so this is unit-testable.
 import type { AmAlert } from './types';
-import { filterKey, nextDelayMs } from './logic.ts';
+import { filterKey, nextDelayMs } from './logic';
 
 export interface Subscriber {
   /** This panel's wanted interval in ms (read on every scheduling, so option changes apply). */
